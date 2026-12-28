@@ -10,16 +10,11 @@
 // added: nothing that already exists is changed or removed.
 
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { createDatabaseAdapter } from "../src/lib/db-adapter";
 
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) throw new Error("DATABASE_URL is not set in .env");
-
-const db = new PrismaClient({
-  adapter: new PrismaBetterSqlite3({ url: databaseUrl }),
-});
+const db = new PrismaClient({ adapter: createDatabaseAdapter() });
 
 async function seedAdmin() {
   const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();

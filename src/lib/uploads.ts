@@ -1,15 +1,28 @@
 import "server-only";
 import path from "node:path";
 
-// Images are stored on local disk in ./uploads and served by
-// src/app/uploads/[name]/route.ts. To move to S3 or similar later, replace
-// the write in src/server/actions/uploads.ts and that route.
+// Where images are kept depends on where the app runs:
+//
+//   On this machine  ./uploads on disk, served by src/app/uploads/[name]/route.ts.
+//   On Vercel        A Vercel Blob store, which serves the files itself.
+//                    Vercel has no disk that lasts between requests.
+//
+// The choice is made in src/server/actions/uploads.ts.
 
 export const UPLOAD_DIR = path.join(
   /* turbopackIgnore: true */ process.cwd(),
   "uploads",
 );
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Folder inside the Blob store. Also part of UPLOAD_URL_PATTERN in validation.ts. */
+export const BLOB_FOLDER = "catalog";
+
+/** True when a Vercel Blob store is connected to this deployment. */
+export function hasBlobStore(): boolean {
+  return Boolean(
+    process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID,
+  );
+}
 
 /** Names this app generates: a UUID plus a known image extension. */
 export const UPLOAD_NAME_PATTERN =

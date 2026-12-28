@@ -10,9 +10,13 @@ export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 export const PRODUCT_BADGES = ["NEW", "HOT", "POPULAR"] as const;
 export type ProductBadge = (typeof PRODUCT_BADGES)[number];
 
-/** Images can only point at files this app stored (see src/server/actions/uploads.ts). */
+/**
+ * Images can only point at files this app stored (see
+ * src/server/actions/uploads.ts): the local uploads folder, or the "catalog"
+ * folder of a Vercel Blob store.
+ */
 export const UPLOAD_URL_PATTERN =
-  /^\/uploads\/[a-z0-9-]+\.(png|jpg|webp|avif|gif)$/;
+  /^(?:\/uploads\/|https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/catalog\/)[a-z0-9-]+\.(png|jpg|webp|avif|gif)$/;
 
 const id = z.string().min(1).max(64);
 

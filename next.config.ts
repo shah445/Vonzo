@@ -6,8 +6,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     serverActions: {
-      // Image uploads go through a server action; the limit is 5 MB plus form overhead.
-      bodySizeLimit: "6mb",
+      // Image uploads go through a server action; the limit is 4 MB plus form
+      // overhead (see src/lib/upload-limits.ts).
+      bodySizeLimit: "5mb",
     },
   },
   turbopack: {

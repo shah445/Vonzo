@@ -76,6 +76,59 @@ uses the same calculation, from `src/lib/pricing.ts`.
   The colours (`--color-paper`, `--color-ink`, `--color-process-*`) are in
   `src/app/globals.css`.
 
+## Deploying to Vercel
+
+Vercel has no disk that lasts between requests, so two things live elsewhere
+when the app is deployed. Nothing changes on your own machine.
+
+| Locally                      | On Vercel                                         |
+| ---------------------------- | ------------------------------------------------- |
+| SQLite file `prisma/dev.db`  | A hosted SQLite database on [Turso](https://turso.tech) |
+| Images in `./uploads`        | A Vercel Blob store                               |
+
+The app picks the database from `DATABASE_URL` and uses a Blob store when one
+is connected to the project.
+
+**1. Put the database online** (needs the [Turso CLI](https://docs.turso.tech/cli/installation))
+
+```bash
+brew install tursodatabase/tap/turso
+turso auth signup                    # or: turso auth login
+npm run db:export                    # copies prisma/dev.db to prisma/print-shop.db, ready to import
+turso db import prisma/print-shop.db # creates a database called "print-shop"
+turso db show print-shop --http-url  # → DATABASE_URL
+turso db tokens create print-shop    # → DATABASE_AUTH_TOKEN
+```
+
+The hosted database is a copy: the catalog, and the admin account with the
+same email and password. From then on the two are separate.
+
+**2. Put the code on GitHub**, in a private repository.
+
+**3. Create the Vercel project**: import the repository at
+<https://vercel.com/new> and add these environment variables before deploying.
+
+| Variable              | Value                                              |
+| --------------------- | -------------------------------------------------- |
+| `DATABASE_URL`        | The `https://…turso.io` URL from step 1            |
+| `DATABASE_AUTH_TOKEN` | The token from step 1                              |
+| `SESSION_SECRET`      | A new one: `openssl rand -base64 32`               |
+
+**4. Add image storage**: in the Vercel dashboard create a Blob store with
+**Public** access (it cannot be changed later), connect it to the project,
+then redeploy. Until then the shop works but image uploads in the admin are
+refused with a message.
+
+Good to know:
+
+- Environment variable changes only reach new deployments: redeploy after
+  changing one.
+- After a change to `prisma/schema.prisma`, the hosted database needs the new
+  migration too: `turso db shell print-shop < prisma/migrations/<name>/migration.sql`.
+- Images are limited to 4 MB because Vercel refuses larger requests.
+- Vercel's free Hobby plan is for personal, non-commercial use. Move to a paid
+  plan before the shop takes real orders.
+
 ## Where things are
 
 | Path                     | Contents                                                |
@@ -94,7 +147,8 @@ uses the same calculation, from `src/lib/pricing.ts`.
 | `src/app/globals.css`    | Colours: admin (`--color-brand-*`) and storefront       |
 | `prisma/schema.prisma`   | Data model                                              |
 | `prisma/seed.ts`         | Admin account and sample catalog                        |
-| `uploads/`               | Uploaded images (local disk, not committed)             |
+| `src/lib/db-adapter.ts`  | Chooses the local or hosted database driver             |
+| `uploads/`               | Uploaded images when run locally (not committed)        |
 
 ## Commands
 
@@ -108,12 +162,14 @@ uses the same calculation, from `src/lib/pricing.ts`.
 | `npm run db:seed`    | Create or reset the admin account, add sample data    |
 | `npm run db:samples` | Add the sample items an existing catalog is missing   |
 | `npm run db:studio`  | Browse the database                                   |
+| `npm run db:export`  | Copy the local database, ready to import into Turso   |
 
 ## Notes
 
-- The database is SQLite (`prisma/dev.db`) so there is nothing to install. The
-  schema avoids SQLite-only features, so moving to Postgres means changing the
-  provider and adapter, not the models.
+- The database is SQLite (`prisma/dev.db`) so there is nothing to install.
+  Deployed, the same schema runs on Turso, which is SQLite-compatible. The
+  schema avoids SQLite-only features, so moving to Postgres later means
+  changing the provider and adapter, not the models.
 - Prisma is pinned to version 7. Version 8 is a rewrite with a different API.
 - Money is stored as whole pence and percentages as basis points
   (1250 = 12.5%).

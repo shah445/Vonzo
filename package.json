@@ -13,11 +13,15 @@
     "db:seed": "prisma db seed",
     "db:samples": "tsx prisma/seed.ts --samples",
     "db:studio": "prisma studio",
+    "db:export": "sqlite3 prisma/dev.db \".backup prisma/print-shop.db\" && sqlite3 prisma/print-shop.db \"PRAGMA journal_mode=WAL; PRAGMA wal_checkpoint(TRUNCATE);\"",
     "setup": "prisma migrate deploy && prisma generate && prisma db seed"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/adapter-libsql": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@prisma/driver-adapter-utils": "^7.10.1",
+    "@vercel/blob": "^3.0.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "jose": "^6.3.1",

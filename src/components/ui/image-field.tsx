@@ -2,11 +2,15 @@
 
 import { ImageIcon, Trash2, Upload } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
+import {
+  MAX_UPLOAD_BYTES,
+  UPLOAD_SIZE_LABEL,
+  UPLOAD_TOO_LARGE,
+} from "@/lib/upload-limits";
 import { uploadImage } from "@/server/actions/uploads";
 import { Button } from "./button";
 
 const ACCEPT = "image/png,image/jpeg,image/webp,image/avif,image/gif";
-const MAX_BYTES = 5 * 1024 * 1024;
 
 /** Picks, uploads and previews one image. `value` is the stored image URL. */
 export function ImageField({
@@ -22,8 +26,8 @@ export function ImageField({
 
   function handleFile(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_BYTES) {
-      setError("That image is larger than 5 MB. Choose a smaller one.");
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(UPLOAD_TOO_LARGE);
       return;
     }
     setError(null);
@@ -71,7 +75,7 @@ export function ImageField({
             ) : null}
           </div>
           <p className="text-xs text-zinc-500">
-            PNG, JPG, WebP, AVIF or GIF, up to 5 MB.
+            PNG, JPG, WebP, AVIF or GIF, up to {UPLOAD_SIZE_LABEL}.
           </p>
         </div>
       </div>

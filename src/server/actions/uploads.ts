@@ -3,7 +3,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getCurrentAdmin } from "@/lib/dal";
-import { MAX_UPLOAD_BYTES, UPLOAD_DIR, detectImageType } from "@/lib/uploads";
+import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE } from "@/lib/upload-limits";
+import {
+  BLOB_FOLDER,
+  UPLOAD_DIR,
+  contentTypeFor,
+  detectImageType,
+  hasBlobStore,
+} from "@/lib/uploads";
 import type { ActionResult } from "@/lib/validation";
 import { failure } from "./shared";
 
@@ -18,7 +25,7 @@ export async function uploadImage(
     return failure("Choose an image to upload.");
   }
   if (file.size > MAX_UPLOAD_BYTES) {
-    return failure("That image is larger than 5 MB. Choose a smaller one.");
+    return failure(UPLOAD_TOO_LARGE);
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -29,6 +36,31 @@ export async function uploadImage(
 
   // The stored name is generated here; nothing from the upload reaches the path.
   const fileName = `${crypto.randomUUID()}.${extension}`;
+
+  if (hasBlobStore()) {
+    try {
+      // Loaded here so development never needs the library.
+      const { put } = await import("@vercel/blob");
+      const blob = await put(`${BLOB_FOLDER}/${fileName}`, Buffer.from(bytes), {
+        access: "public",
+        contentType: contentTypeFor(fileName),
+        addRandomSuffix: false,
+      });
+      return { ok: true, data: { url: blob.url } };
+    } catch (error) {
+      console.error("Image upload to the Blob store failed", error);
+      return failure(
+        "The image could not be stored. Check the Blob store is connected to this project and allows public files.",
+      );
+    }
+  }
+
+  if (process.env.VERCEL) {
+    return failure(
+      "Image storage is not set up. In Vercel, add a Blob store to this project and redeploy.",
+    );
+  }
+
   await mkdir(UPLOAD_DIR, { recursive: true });
   // The ignore comment tells Turbopack this is runtime data, not a file to
   // bundle with the server code.
