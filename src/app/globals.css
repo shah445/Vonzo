@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Brand colour. Change these six values to re-skin the admin panel. */
+@theme {
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dce7fe;
+  --color-brand-200: #bfd2fd;
+  --color-brand-500: #3d6df2;
+  --color-brand-600: #2553e4;
+  --color-brand-700: #1c41c4;
+}
+
+body {
+  background: #ffffff;
+  color: #18181b;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Number inputs are typed, not stepped. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+dialog::backdrop {
+  background: rgb(24 24 27 / 0.45);
+}
+
+/* ---- Storefront -----------------------------------------------------------
+   Paper and ink, with the three process colours as accents. Change these to
+   re-skin the shop; the admin panel uses the brand scale above. */
+@theme {
+  --color-paper: #f6f2e9;
+  --color-paper-deep: #ece5d6;
+  --color-card: #fffdf8;
+  --color-ink: #17130f;
+  --color-ink-soft: #4f483f;
+  --color-ink-faint: #6f675c;
+  --color-rule: #dbd3c3;
+  --color-process-cyan: #12aeea;
+  --color-process-magenta: #ec1e85;
+  --color-process-yellow: #ffd60a;
+  /* Magenta dark enough to read as small text on paper. */
+  --color-magenta-ink: #c20e6b;
+}
+
+@theme inline {
+  --font-display:
+    var(--font-bricolage), var(--font-geist-sans), ui-sans-serif, sans-serif;
+}
+
+/* The page behind the shop is paper too, so overscroll never flashes white. */
+body:has(.shop-root) {
+  background: var(--color-paper);
+}
+
+.shop-root ::selection {
+  background: var(--color-process-yellow);
+  color: var(--color-ink);
+}
+
+/* A highlighter stroke behind a word. */
+.shop-marker {
+  background-image: linear-gradient(
+    transparent 14%,
+    var(--color-process-yellow) 14%,
+    var(--color-process-yellow) 90%,
+    transparent 90%
+  );
+  padding-inline: 0.12em;
+  margin-inline: -0.06em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Numerals drawn as an outline. */
+.shop-outline {
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px currentColor;
+}
+
+/* A field of halftone dots that fades towards one corner. */
+.shop-halftone {
+  background-image: radial-gradient(
+    circle,
+    rgb(23 19 15 / 0.22) 1.2px,
+    transparent 1.6px
+  );
+  background-size: 12px 12px;
+  mask-image: radial-gradient(ellipse at 75% 30%, black 0%, transparent 68%);
+}

@@ -1,0 +1,184 @@
+// Catalog data model for the print shop.
+//
+// Money is stored as integer pence (minor units). Percentages are stored as
+// basis points (1250 = 12.5%). String columns with a fixed set of values
+// (status, badge, priceType) are validated in src/lib/validation.ts, which
+// keeps this schema portable between SQLite and PostgreSQL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products ProductCategory[]
+}
+
+model Product {
+  id          String  @id @default(cuid())
+  name        String
+  slug        String  @unique
+  summary     String?
+  description String?
+  /// DRAFT | PUBLISHED | ARCHIVED
+  status      String  @default("DRAFT")
+  /// NEW | HOT | POPULAR
+  badge       String?
+  imageUrl    String?
+
+  // Artwork requirements shown to customers before they upload files.
+  bleedMm      Int?
+  safeZoneMm   Int?
+  minDpi       Int?
+  fileFormats  String?
+  artworkNotes String?
+
+  seoTitle       String?
+  seoDescription String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categories  ProductCategory[]
+  options     ProductOption[]
+  priceTiers  PriceTier[]
+  turnarounds ProductTurnaround[]
+
+  @@index([status])
+}
+
+model ProductCategory {
+  productId  String
+  categoryId String
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+}
+
+/// A reusable option such as "Paper" or "Lamination". Defined once in the
+/// option library and attached to any number of products.
+model OptionGroup {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  helpText  String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  values   OptionValue[]
+  products ProductOption[]
+}
+
+/// One choice within an option group, e.g. "350gsm Silk".
+model OptionValue {
+  id        String @id @default(cuid())
+  groupId   String
+  label     String
+  sortOrder Int    @default(0)
+
+  group         OptionGroup          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  productValues ProductOptionValue[]
+
+  @@unique([groupId, label])
+}
+
+/// An option group attached to a product.
+model ProductOption {
+  id        String @id @default(cuid())
+  productId String
+  groupId   String
+  sortOrder Int    @default(0)
+
+  product Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  group   OptionGroup          @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  values  ProductOptionValue[]
+
+  @@unique([productId, groupId])
+  @@index([groupId])
+}
+
+/// A choice offered on a product, with how it changes the price.
+model ProductOptionValue {
+  id              String  @id @default(cuid())
+  productOptionId String
+  optionValueId   String
+  isDefault       Boolean @default(false)
+  /// FIXED (amount in pence, added once per order) | PERCENT (amount in basis points of the base price)
+  priceType       String  @default("PERCENT")
+  amount          Int     @default(0)
+  sortOrder       Int     @default(0)
+
+  productOption ProductOption @relation(fields: [productOptionId], references: [id], onDelete: Cascade)
+  optionValue   OptionValue   @relation(fields: [optionValueId], references: [id], onDelete: Restrict)
+
+  @@unique([productOptionId, optionValueId])
+  @@index([optionValueId])
+}
+
+/// A production speed, e.g. "Express". The surcharge is a default that each
+/// product can override.
+model Turnaround {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  minDays     Int      @default(1)
+  maxDays     Int      @default(1)
+  surchargeBp Int      @default(0)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products ProductTurnaround[]
+}
+
+model ProductTurnaround {
+  productId    String
+  turnaroundId String
+  /// Per-product override in basis points. Null means "use the turnaround's default".
+  surchargeBp  Int?
+
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  turnaround Turnaround @relation(fields: [turnaroundId], references: [id], onDelete: Cascade)
+
+  @@id([productId, turnaroundId])
+  @@index([turnaroundId])
+}
+
+/// Base price for a quantity, ex VAT, with default options on the standard turnaround.
+model PriceTier {
+  id        String @id @default(cuid())
+  productId String
+  quantity  Int
+  price     Int
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, quantity])
+}
