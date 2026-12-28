@@ -94,10 +94,17 @@ is connected to the project.
 ```bash
 brew install tursodatabase/tap/turso
 turso auth signup                    # or: turso auth login
-npm run db:export                    # copies prisma/dev.db to prisma/print-shop.db, ready to import
-turso db import prisma/print-shop.db # creates a database called "print-shop"
+turso db create print-shop           # an empty database
+sqlite3 prisma/dev.db .dump | turso db shell print-shop   # tables and data
 turso db show print-shop --http-url  # → DATABASE_URL
 turso db tokens create print-shop    # → DATABASE_AUTH_TOKEN
+```
+
+Check it arrived before deploying, because the Vercel build reads the
+database and fails with "no such table" if it is empty:
+
+```bash
+turso db shell print-shop "select count(*) from Product"
 ```
 
 The hosted database is a copy: the catalog, and the admin account with the
@@ -162,7 +169,6 @@ Good to know:
 | `npm run db:seed`    | Create or reset the admin account, add sample data    |
 | `npm run db:samples` | Add the sample items an existing catalog is missing   |
 | `npm run db:studio`  | Browse the database                                   |
-| `npm run db:export`  | Copy the local database, ready to import into Turso   |
 
 ## Notes
 

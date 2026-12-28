@@ -13,7 +13,6 @@
     "db:seed": "prisma db seed",
     "db:samples": "tsx prisma/seed.ts --samples",
     "db:studio": "prisma studio",
-    "db:export": "sqlite3 prisma/dev.db \".backup prisma/print-shop.db\" && sqlite3 prisma/print-shop.db \"PRAGMA journal_mode=WAL; PRAGMA wal_checkpoint(TRUNCATE);\"",
     "setup": "prisma migrate deploy && prisma generate && prisma db seed"
   },
   "dependencies": {
